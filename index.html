@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MealLoop — Weekly Meal Planner &amp; Grocery List</title>
+  <meta name="description" content="Plan weekly family dinners, save go-to recipes, auto-build an aisle-by-aisle grocery checklist, and export a printable Fridge Menu &amp; Shopping List PDF." />
+  <meta name="theme-color" content="#7c2d12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MealLoop" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+    :root { --safe-bottom: env(safe-area-inset-bottom, 0px); }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: #faf7f5;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(84px + var(--safe-bottom));
+    }
+    @media (min-width: 768px) { body { padding-bottom: 24px; } }
+    @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
+    .mobile-bottom-bar { padding-bottom: calc(10px + var(--safe-bottom)); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-[#7c2d12] text-white sticky top-0 z-30 shadow-md border-b border-orange-950">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img id="app-logo" src="data:image/jpeg;base64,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" alt="MealLoop Logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover ring-2 ring-amber-300/70 shrink-0" />
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight truncate">MealLoop</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-100 border border-emerald-400/40">Weekly Meal &amp; Grocery Planner</span>
+          </div>
+          <p class="text-[11px] text-orange-100/80 truncate">100% Private &bull; Saved Locally</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="exportJsonBackup()" title="Save Backup (.json)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-orange-900/70 hover:bg-orange-800 text-xs font-medium text-orange-50 border border-orange-700/60 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Save File</span>
+        </button>
+        <label title="Load Backup (.json)" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-orange-900/70 hover:bg-orange-800 text-xs font-medium text-orange-50 border border-orange-700/60 transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Load File</span>
+          <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
+        </label>
+        <button onclick="loadDemoWeek()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-100 text-xs font-semibold border border-amber-300/30 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>Demo</span>
+        </button>
+        <button onclick="resetWeek()" title="Start Blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Reset</span>
+        </button>
+        <button onclick="openInstallModal()" title="Install iOS / Android App" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-sm">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i><span class="hidden md:inline">App</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-[#9a3412] border-t border-orange-900/60">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar" id="step-tabs"></div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpi-strip"></section>
+    <section id="step-content" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-6"></section>
+
+    <div class="hidden md:flex items-center justify-between pt-1">
+      <button onclick="prevStep()" id="desktop-prev-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition disabled:opacity-40">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i><span>Previous</span>
+      </button>
+      <div class="flex items-center gap-3">
+        <button onclick="generateMealPDF()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shadow-sm transition">
+          <i data-lucide="file-text" class="w-4 h-4"></i><span>Export Menu &amp; Grocery PDF</span>
+        </button>
+        <button onclick="nextStep()" id="desktop-next-btn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7c2d12] hover:bg-orange-950 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40">
+          <span>Next Step</span><i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <footer class="bg-stone-200/70 border border-stone-300/70 rounded-xl p-3.5 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="flex items-start gap-2">
+        <i data-lucide="shield-check" class="w-4 h-4 text-[#7c2d12] shrink-0 mt-0.5"></i>
+        <p>
+          <strong class="text-slate-800">Disclaimer &amp; Local Privacy:</strong> MealLoop is an independent household meal and grocery planning tool. Always check ingredient labels for family food allergies. All recipes, weekly menus, and grocery checklists stay 100% locally in your browser (<code class="text-[11px] bg-stone-300/60 px-1 rounded">localStorage</code>). Use <strong>Save File</strong> to back up or share with family.
+        </p>
+      </div>
+      <span class="text-[11px] text-slate-500 shrink-0 font-medium">MealLoop v1.0</span>
+    </footer>
+  </main>
+
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 px-3 pt-2.5 mobile-bottom-bar z-30 flex items-center justify-between gap-2 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+    <button onclick="prevStep()" id="mobile-prev-btn" class="flex-1 inline-flex items-center justify-center gap-1 py-2.5 px-3 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold disabled:opacity-40">
+      <i data-lucide="chevron-left" class="w-4 h-4"></i><span>Prev</span>
+    </button>
+    <div class="text-center px-1 shrink-0"><div class="text-[11px] font-bold text-slate-800" id="mobile-step-label">Step 1/4</div></div>
+    <button onclick="generateMealPDF()" class="inline-flex items-center justify-center gap-1 py-2.5 px-3.5 rounded-xl bg-emerald-700 text-white text-xs font-bold shadow-sm">
+      <i data-lucide="file-down" class="w-4 h-4"></i><span>PDF</span>
+    </button>
+    <button onclick="nextStep()" id="mobile-next-btn" class="flex-1 inline-flex items-center justify-center gap-1 py-2.5 px-3 rounded-xl bg-[#7c2d12] text-white text-xs font-semibold disabled:opacity-40">
+      <span>Next</span><i data-lucide="chevron-right" class="w-4 h-4"></i>
+    </button>
+  </nav>
+
+  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <img id="modal-logo" src="data:image/jpeg;base64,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" alt="MealLoop" class="w-9 h-9 rounded-xl object-cover" />
+          <h3 class="font-bold text-base text-slate-900">Install MealLoop on Your Phone</h3>
+        </div>
+        <button onclick="closeInstallModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-700">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-slate-900 mb-1 flex items-center gap-1.5"><i data-lucide="smartphone" class="w-4 h-4 text-[#7c2d12]"></i> iPhone / iPad (Safari)</div>
+          <p class="text-xs text-slate-600">Open in <strong>Safari</strong>, tap <strong>Share</strong>, and tap <strong>Add to Home Screen</strong> for offline grocery shopping!</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-slate-900 mb-1 flex items-center gap-1.5"><i data-lucide="tablet-smartphone" class="w-4 h-4 text-[#7c2d12]"></i> Android (Chrome)</div>
+          <p class="text-xs text-slate-600">Open in <strong>Chrome</strong>, tap <strong>&#8942;</strong>, and tap <strong>Install app</strong>.</p>
+        </div>
+      </div>
+      <button onclick="closeInstallModal()" class="w-full py-2.5 rounded-xl bg-[#7c2d12] text-white text-sm font-semibold">Got It</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed top-20 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i><span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'mealloop_planner_v1';
+    const STEPS = [
+      { id: 0, label: 'Weekly Plan', icon: 'calendar-days' },
+      { id: 1, label: 'Recipe Bank', icon: 'chef-hat' },
+      { id: 2, label: 'Grocery List', icon: 'shopping-cart' },
+      { id: 3, label: 'Staples & PDF', icon: 'clipboard-list' }
+    ];
+    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const AISLES = ['Produce', 'Meat & Seafood', 'Dairy & Eggs', 'Pantry & Dry', 'Bakery & Deli', 'Frozen', 'Household'];
+
+    function defaultState() {
+      return {
+        currentStep: 0,
+        weekPlan: {},
+        recipes: [],
+        extraGroceries: [],
+        checkedGroceries: {},
+        staples: ['Milk', 'Eggs', 'Coffee', 'Olive Oil', 'Bread', 'Paper Towels'],
+        lowStaples: {}
+      };
+    }
+
+    function demoState() {
+      return {
+        currentStep: 0,
+        weekPlan: {
+          Monday: { recipeId: 'r1', note: 'Quick 20-min dinner' },
+          Tuesday: { recipeId: 'r2', note: 'Taco Tuesday' },
+          Wednesday: { recipeId: 'r3', note: 'Sheet-pan night' },
+          Thursday: { recipeId: 'r4', note: 'Leftovers / Pasta' },
+          Friday: { recipeId: 'r5', note: 'Homemade pizza night' },
+          Saturday: { recipeId: '', note: 'Eat Out / Family Night' },
+          Sunday: { recipeId: 'r6', note: 'Slow cooker prep for week' }
+        },
+        recipes: [
+          { id: 'r1', name: 'Garlic Butter Salmon & Broccoli', prep: '20 min', ingredients: [{ item: 'Salmon fillets (4)', aisle: 'Meat & Seafood' }, { item: 'Broccoli crowns (2)', aisle: 'Produce' }, { item: 'Lemons & garlic', aisle: 'Produce' }] },
+          { id: 'r2', name: 'Turkey Street Tacos', prep: '25 min', ingredients: [{ item: 'Ground turkey (1.5 lb)', aisle: 'Meat & Seafood' }, { item: 'Corn tortillas', aisle: 'Bakery & Deli' }, { item: 'Avocados & cilantro', aisle: 'Produce' }, { item: 'Shredded cheddar', aisle: 'Dairy & Eggs' }] },
+          { id: 'r3', name: 'Sheet-Pan Chicken Fajitas', prep: '30 min', ingredients: [{ item: 'Chicken breast (1.5 lb)', aisle: 'Meat & Seafood' }, { item: 'Bell peppers (3) & onion', aisle: 'Produce' }, { item: 'Fajita seasoning', aisle: 'Pantry & Dry' }] },
+          { id: 'r4', name: 'Penne Vodka & Spinach Salad', prep: '25 min', ingredients: [{ item: 'Penne pasta & marinara', aisle: 'Pantry & Dry' }, { item: 'Heavy cream & parmesan', aisle: 'Dairy & Eggs' }, { item: 'Baby spinach', aisle: 'Produce' }] },
+          { id: 'r5', name: 'Sheet-Pan Margherita Pizza', prep: '25 min', ingredients: [{ item: 'Pizza dough balls (2)', aisle: 'Bakery & Deli' }, { item: 'Fresh mozzarella', aisle: 'Dairy & Eggs' }, { item: 'Fresh basil & tomatoes', aisle: 'Produce' }] },
+          { id: 'r6', name: 'Slow Cooker Beef Chili', prep: '15 min prep', ingredients: [{ item: 'Lean ground beef (2 lb)', aisle: 'Meat & Seafood' }, { item: 'Kidney beans & crushed tomatoes', aisle: 'Pantry & Dry' }, { item: 'Cornbread mix', aisle: 'Pantry & Dry' }] }
+        ],
+        extraGroceries: [
+          { id: 'e1', item: 'Honeycrisp Apples (bag)', aisle: 'Produce' },
+          { id: 'e2', item: 'Greek Yogurt (32 oz)', aisle: 'Dairy & Eggs' }
+        ],
+        checkedGroceries: {},
+        staples: ['Whole Milk', 'Eggs (18 ct)', 'Coffee Beans', 'Olive Oil', 'Sourdough Bread', 'Paper Towels'],
+        lowStaples: { 'Whole Milk': true, 'Coffee Beans': true }
+      };
+    }
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch { return defaultState(); }
+    }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} renderKPIs(); }
+    function showToast(msg) {
+      const t = document.getElementById('toast'); document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden'); clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function getConsolidatedGroceries() {
+      const list = [];
+      const seen = new Set();
+      DAYS.forEach(d => {
+        const slot = state.weekPlan[d];
+        if (!slot || !slot.recipeId) return;
+        const rec = state.recipes.find(r => r.id === slot.recipeId);
+        if (!rec) return;
+        (rec.ingredients || []).forEach(ing => {
+          const key = `${ing.aisle}|${ing.item.toLowerCase()}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            list.push({ key, item: ing.item, aisle: ing.aisle, source: rec.name });
+          }
+        });
+      });
+      (state.extraGroceries || []).forEach(ex => {
+        const key = `${ex.aisle}|${ex.item.toLowerCase()}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          list.push({ key, item: ex.item, aisle: ex.aisle, source: 'Extra', extraId: ex.id });
+        }
+      });
+      Object.entries(state.lowStaples || {}).forEach(([stName, isLow]) => {
+        if (!isLow) return;
+        const key = `Pantry & Dry|${stName.toLowerCase()}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          list.push({ key, item: stName, aisle: 'Pantry & Dry', source: 'Low Staple' });
+        }
+      });
+      return list;
+    }
+
+    function renderStepTabs() {
+      document.getElementById('step-tabs').innerHTML = STEPS.map(s => `
+        <button onclick="goToStep(${s.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${state.currentStep === s.id ? 'bg-amber-300 text-slate-950 shadow-sm' : 'text-orange-100/80 hover:bg-orange-900/70'}">
+          <i data-lucide="${s.icon}" class="w-3.5 h-3.5"></i><span>${s.id + 1}. ${s.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderKPIs() {
+      const plannedDays = DAYS.filter(d => state.weekPlan[d] && (state.weekPlan[d].recipeId || state.weekPlan[d].note)).length;
+      const groceries = getConsolidatedGroceries();
+      const checkedCount = groceries.filter(g => state.checkedGroceries[g.key]).length;
+      const lowCount = Object.values(state.lowStaples || {}).filter(Boolean).length;
+
+      document.getElementById('kpi-strip').innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Dinners Planned</div>
+          <div class="mt-1 text-lg font-extrabold text-slate-900">${plannedDays} <span class="text-xs font-medium text-slate-500">/ 7 days</span></div>
+          <div class="text-[11px] text-slate-500 mt-1">Mon–Sun loop</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Recipe Bank</div>
+          <div class="mt-1 text-lg font-extrabold text-[#7c2d12]">${state.recipes.length}</div>
+          <div class="text-[11px] text-slate-500 mt-1">Saved family meals</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Grocery Cart</div>
+          <div class="mt-1 text-lg font-extrabold text-emerald-700">${checkedCount} <span class="text-xs font-medium text-slate-500">/ ${groceries.length} items</span></div>
+          <div class="w-full bg-slate-100 h-1.5 rounded-full mt-1.5 overflow-hidden">
+            <div class="bg-emerald-600 h-full transition-all" style="width:${groceries.length ? Math.round((checkedCount / groceries.length) * 100) : 0}%"></div>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Low Staples</div>
+          <div class="mt-1 text-lg font-extrabold ${lowCount > 0 ? 'text-amber-600' : 'text-slate-800'}">${lowCount}</div>
+          <div class="text-[11px] text-slate-500 mt-1">Auto-added to list</div>
+        </div>
+      `;
+    }
+
+    function renderStepContent() {
+      const el = document.getElementById('step-content');
+      if (state.currentStep === 0) el.innerHTML = renderWeekStep();
+      else if (state.currentStep === 1) el.innerHTML = renderRecipesStep();
+      else if (state.currentStep === 2) el.innerHTML = renderGroceryStep();
+      else el.innerHTML = renderStaplesStep();
+
+      document.getElementById('mobile-step-label').textContent = `Step ${state.currentStep + 1}/4`;
+      document.getElementById('desktop-prev-btn').disabled = state.currentStep === 0;
+      document.getElementById('mobile-prev-btn').disabled = state.currentStep === 0;
+      document.getElementById('desktop-next-btn').disabled = state.currentStep === STEPS.length - 1;
+      document.getElementById('mobile-next-btn').disabled = state.currentStep === STEPS.length - 1;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderWeekStep() {
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">1. Weekly Dinner Loop</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Pick recipes for each day or spin to auto-fill from your Recipe Bank.</p>
+            </div>
+            <button onclick="spinWeek()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm self-start">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i><span>Spin / Auto-Fill Week</span>
+            </button>
+          </div>
+          <div class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+            ${DAYS.map(d => {
+              const slot = state.weekPlan[d] || { recipeId: '', note: '' };
+              return `
+                <div class="p-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div class="font-bold text-sm text-slate-900 sm:w-28 shrink-0">${d}</div>
+                  <select onchange="setDayPlan('${d}','recipeId',this.value)" class="flex-1 min-w-0 truncate px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium">
+                    <option value="">— Leftovers / Eat Out / Custom —</option>
+                    ${state.recipes.map(r => `<option value="${r.id}" ${slot.recipeId === r.id ? 'selected' : ''}>${escapeHtml(r.name)} (${escapeHtml(r.prep)})</option>`).join('')}
+                  </select>
+                  <input type="text" value="${escapeHtml(slot.note)}" oninput="setDayPlan('${d}','note',this.value)" placeholder="Side dish or note..." class="sm:w-52 px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none" />
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRecipesStep() {
+      return `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">2. Family Recipe Bank</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Save your go-to meals with comma-separated ingredients so MealLoop builds your grocery list automatically.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-orange-50/50 border border-orange-200 p-3.5 rounded-xl">
+            <input id="r-name" type="text" placeholder="Recipe name (e.g., Pesto Chicken Pasta)" class="sm:col-span-4 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none" />
+            <input id="r-prep" type="text" placeholder="Prep (e.g., 25 min)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none" />
+            <input id="r-ings" type="text" placeholder="Ingredients (comma-separated)" class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none" />
+            <select id="r-aisle" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium min-w-0 truncate">
+              ${AISLES.map(a => `<option value="${a}">${a}</option>`).join('')}
+            </select>
+            <button onclick="addRecipe()" class="sm:col-span-1 py-2 px-3 rounded-lg bg-[#7c2d12] text-white text-xs font-bold">Add</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${state.recipes.length ? state.recipes.map(r => `
+              <div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col justify-between gap-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-sm text-slate-900">${escapeHtml(r.name)}</div>
+                    <div class="text-[11px] text-orange-700 font-semibold">${escapeHtml(r.prep)}</div>
+                  </div>
+                  <button onclick="removeRecipe('${r.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+                <div class="text-xs text-slate-600">${(r.ingredients || []).map(i => escapeHtml(i.item)).join(', ')}</div>
+              </div>
+            `).join('') : `<div class="md:col-span-2 p-6 text-center text-xs text-slate-400 border border-dashed border-slate-300 rounded-xl">No saved recipes yet. Add above or click Demo.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGroceryStep() {
+      const items = getConsolidatedGroceries();
+      const grouped = {};
+      AISLES.forEach(a => grouped[a] = []);
+      items.forEach(i => { (grouped[i.aisle] || grouped['Pantry & Dry']).push(i); });
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">3. Aisle-by-Aisle Grocery Checklist</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Auto-generated from your Weekly Plan + Low Staples + Extra Items.</p>
+            </div>
+            <button onclick="clearChecked()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold self-start">Uncheck All</button>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2 bg-slate-50 border border-slate-200 p-3 rounded-xl">
+            <input id="ex-item" type="text" placeholder="Add extra grocery item (e.g., Bananas, Dish soap)" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none" />
+            <select id="ex-aisle" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium min-w-0 truncate">
+              ${AISLES.map(a => `<option value="${a}">${a}</option>`).join('')}
+            </select>
+            <button onclick="addExtraGrocery()" class="px-4 py-2 rounded-lg bg-[#7c2d12] text-white text-xs font-bold shrink-0">+ Add Item</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${AISLES.filter(a => grouped[a].length > 0).map(a => `
+              <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <div class="bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-800 uppercase tracking-wider">${a} (${grouped[a].length})</div>
+                <div class="divide-y divide-slate-100">
+                  ${grouped[a].map(g => {
+                    const chk = !!state.checkedGroceries[g.key];
+                    return `
+                      <div class="flex items-center justify-between px-3.5 py-2.5 bg-white text-xs sm:text-sm">
+                        <label class="flex items-center gap-2.5 flex-1 cursor-pointer">
+                          <input type="checkbox" ${chk ? 'checked' : ''} onchange="toggleGrocery('${escapeHtml(g.key)}')" class="w-4 h-4 rounded text-emerald-700" />
+                          <span class="${chk ? 'line-through text-slate-400' : 'font-medium text-slate-800'}">${escapeHtml(g.item)}</span>
+                        </label>
+                        <span class="text-[11px] text-slate-400 ml-2">${escapeHtml(g.source)}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('') || `<div class="md:col-span-2 p-6 text-center text-xs text-slate-400 border border-dashed border-slate-300 rounded-xl">No grocery items yet. Assign meals in Step 1 or add extras above.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStaplesStep() {
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">4. Pantry Staples &amp; Printable Fridge PDF</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tap any staple that's running low to automatically add it to your Grocery List.</p>
+            </div>
+            <button onclick="generateMealPDF()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm self-start">
+              <i data-lucide="file-down" class="w-4 h-4"></i><span>Download Menu &amp; Grocery PDF</span>
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input id="st-name" type="text" placeholder="Add recurring staple (e.g., Oat Milk, Rice)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+            <button onclick="addStaple()" class="px-4 py-2 rounded-xl bg-[#7c2d12] text-white text-xs font-bold">+ Add Staple</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            ${state.staples.map(st => {
+              const low = !!(state.lowStaples || {})[st];
+              return `
+                <button onclick="toggleStaple('${escapeHtml(st)}')" class="p-3 rounded-xl border text-left transition ${low ? 'bg-amber-50 border-amber-400 text-amber-950' : 'bg-white border-slate-200 text-slate-800'}">
+                  <div class="font-bold text-xs sm:text-sm">${escapeHtml(st)}</div>
+                  <div class="text-[11px] mt-0.5 ${low ? 'text-amber-700 font-bold' : 'text-emerald-700'}">${low ? 'Running Low (On List)' : 'In Stock'}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function setDayPlan(day, key, val) {
+      if (!state.weekPlan[day]) state.weekPlan[day] = { recipeId: '', note: '' };
+      state.weekPlan[day][key] = val;
+      saveState();
+    }
+    function spinWeek() {
+      if (!state.recipes.length) return showToast('Add recipes in Step 2 first');
+      const shuffled = [...state.recipes].sort(() => Math.random() - 0.5);
+      DAYS.forEach((d, idx) => {
+        if (!state.weekPlan[d]) state.weekPlan[d] = { recipeId: '', note: '' };
+        state.weekPlan[d].recipeId = shuffled[idx % shuffled.length].id;
+      });
+      saveState(); renderStepContent(); showToast('Weekly menu spun!');
+    }
+    function addRecipe() {
+      const name = (document.getElementById('r-name').value || '').trim();
+      const prep = (document.getElementById('r-prep').value || '').trim() || '30 min';
+      const ingsRaw = (document.getElementById('r-ings').value || '').trim();
+      const aisle = document.getElementById('r-aisle').value;
+      if (!name) return showToast('Enter recipe name');
+      const ingredients = ingsRaw.split(',').map(s => s.trim()).filter(Boolean).map(item => ({ item, aisle }));
+      state.recipes.push({ id: 'r_' + Date.now(), name, prep, ingredients });
+      saveState(); renderStepContent(); showToast('Recipe saved');
+    }
+    function removeRecipe(id) { state.recipes = state.recipes.filter(r => r.id !== id); saveState(); renderStepContent(); }
+    function addExtraGrocery() {
+      const item = (document.getElementById('ex-item').value || '').trim();
+      const aisle = document.getElementById('ex-aisle').value;
+      if (!item) return;
+      state.extraGroceries.push({ id: 'e_' + Date.now(), item, aisle });
+      saveState(); renderStepContent(); showToast('Added to grocery list');
+    }
+    function toggleGrocery(key) { state.checkedGroceries[key] = !state.checkedGroceries[key]; saveState(); renderStepContent(); }
+    function clearChecked() { state.checkedGroceries = {}; saveState(); renderStepContent(); showToast('Unchecked all items'); }
+    function addStaple() {
+      const name = (document.getElementById('st-name').value || '').trim();
+      if (!name) return;
+      if (!state.staples.includes(name)) state.staples.push(name);
+      saveState(); renderStepContent();
+    }
+    function toggleStaple(st) { state.lowStaples[st] = !state.lowStaples[st]; saveState(); renderStepContent(); }
+
+    function goToStep(id) { state.currentStep = id; saveState(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    function prevStep() { if (state.currentStep > 0) goToStep(state.currentStep - 1); }
+    function nextStep() { if (state.currentStep < STEPS.length - 1) goToStep(state.currentStep + 1); }
+    function loadDemoWeek() { state = demoState(); saveState(); renderAll(); showToast('Demo meal week loaded'); }
+
+    let _resetArmed = false;
+    function resetWeek() {
+      if (!_resetArmed) { _resetArmed = true; showToast('Tap Reset again within 4s to clear'); setTimeout(() => { _resetArmed = false; }, 4000); return; }
+      _resetArmed = false; state = defaultState(); saveState(); renderAll(); showToast('Started blank meal loop');
+    }
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = 'mealloop-weekly-backup.json'; a.click(); URL.revokeObjectURL(url);
+      showToast('Backup file saved');
+    }
+    function importJsonBackup(event) {
+      const file = event.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try { state = { ...defaultState(), ...JSON.parse(e.target.result) }; saveState(); renderAll(); showToast('MealLoop restored'); }
+        catch { showToast('Invalid MealLoop JSON backup'); }
+      };
+      reader.readAsText(file); event.target.value = '';
+    }
+    function openInstallModal() { document.getElementById('install-modal').classList.remove('hidden'); }
+    function closeInstallModal() { document.getElementById('install-modal').classList.add('hidden'); }
+    function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s])); }
+
+    async function generateMealPDF() {
+      try {
+        const { PDFDocument, StandardFonts, rgb } = PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+        const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+        let page = pdfDoc.addPage([612, 792]);
+        let y = 748; const left = 44; const right = 568;
+        const ensureSpace = (n) => { if (y - n < 48) { page = pdfDoc.addPage([612, 792]); y = 748; } };
+
+        page.drawRectangle({ x: 0, y: 734, width: 612, height: 58, color: rgb(0.49, 0.18, 0.07) });
+        page.drawText('MEALLOOP — WEEKLY MENU & GROCERY CHECKLIST', { x: left, y: 760, size: 14, font: fontBold, color: rgb(1, 1, 1) });
+        page.drawText('Fridge Meal Calendar & Aisle-by-Aisle Shopping List', { x: left, y: 742, size: 9.5, font: fontReg, color: rgb(0.99, 0.86, 0.65) });
+        y = 708;
+
+        page.drawText('WEEKLY DINNER MENU', { x: left, y, size: 11, font: fontBold }); y -= 18;
+        DAYS.forEach(d => {
+          const slot = state.weekPlan[d] || {};
+          const rec = state.recipes.find(r => r.id === slot.recipeId);
+          const meal = rec ? rec.name : (slot.note || 'Open / Leftovers');
+          page.drawText(`${d}:`, { x: left, y, size: 9.5, font: fontBold });
+          page.drawText(`${meal}${rec && slot.note ? ` (${slot.note})` : ''}`.slice(0, 68), { x: left + 78, y, size: 9.5, font: fontReg });
+          y -= 16;
+        });
+        y -= 14;
+
+        page.drawText('AISLE-BY-AISLE GROCERY LIST', { x: left, y, size: 11, font: fontBold }); y -= 18;
+        const items = getConsolidatedGroceries();
+        AISLES.forEach(aisle => {
+          const group = items.filter(i => i.aisle === aisle);
+          if (!group.length) return;
+          ensureSpace(24);
+          page.drawText(aisle.toUpperCase(), { x: left, y, size: 9, font: fontBold, color: rgb(0.49, 0.18, 0.07) }); y -= 13;
+          group.forEach(g => {
+            ensureSpace(14);
+            const mark = state.checkedGroceries[g.key] ? '[X]' : '[ ]';
+            page.drawText(`${mark} ${g.item}`, { x: left + 8, y, size: 9, font: fontReg }); y -= 13;
+          });
+          y -= 6;
+        });
+
+        const pdfBytes = await pdfDoc.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const fileName = 'mealloop-menu-grocery-list.pdf';
+        const file = new File([blob], fileName, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: 'MealLoop Menu & Grocery PDF' }); showToast('PDF shared'); return; } catch {}
+        }
+        const url = URL.createObjectURL(blob);
+        const win = window.open(url, '_blank');
+        if (!win) { const a = document.createElement('a'); a.href = url; a.download = fileName; a.click(); }
+        showToast('Menu & Grocery PDF ready');
+      } catch (err) { showToast('PDF error: ' + err.message); }
+    }
+
+    function renderAll() { renderStepTabs(); renderKPIs(); renderStepContent(); }
+    renderAll();
+  </script>
+</body>
+</html>
